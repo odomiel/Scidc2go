@@ -92,7 +92,7 @@ org.scidc2go
 
 ## Bauen
 
-Benötigt: JDK 17, Android SDK (Plattform 37) und für Stockfish das Android NDK (r27c oder neuer).
+Benötigt: JDK 17, Android SDK (Plattform 37.2) und für Stockfish das Android NDK (r27c oder neuer).
 
 ```sh
 tools/build-stockfish.sh        # Stockfish für arm64-v8a, armeabi-v7a, x86_64; trägt das NNUE-Netz in StockfishNet.kt ein
