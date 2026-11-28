@@ -7,10 +7,14 @@ Vorhandene Releases und Anhänge bleiben unverändert, es kann also beliebig oft
 
 Von Forgejo wird nur gelesen; Repo und Releases sind öffentlich, deshalb ohne Token. Für GitHub:
 ~/.config/github/token (Fine-grained, Contents: Read and write). Jeder hochgeladene Anhang wird über die
-SHA-256 geprüft, die GitHub zu ihm meldet.
+SHA-256 geprüft, die GitHub zu ihm meldet. Läuft der Token in weniger als 30 Tagen ab, warnt das Skript.
+Ein Release wird erst angelegt, wenn der Push-Mirror seinen Tag übertragen hat; sonst legte GitHub den Tag
+selbst auf dem aktuellen Stand des Hauptzweigs an.
 Aufruf: python3 -I tools/mirror-releases.py
 """
+import datetime
 import hashlib
+import urllib.error
 import json
 import os
 import sys
@@ -58,6 +62,34 @@ def gh_json(url, payload=None):
     return json.loads(call(url, GH_H, data, "application/json" if data else None))
 
 
+def check_token():
+    """Bricht bei ungültigem Token verständlich ab und warnt rechtzeitig vor dessen Ablauf."""
+    try:
+        with _opener.open(urllib.request.Request(GH, headers=GH_H), timeout=60) as resp:
+            expires = resp.headers.get("github-authentication-token-expiration")
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            sys.exit("GitHub lehnt den Token in ~/.config/github/token ab (abgelaufen oder widerrufen)")
+        raise
+    if not expires:
+        return
+    # Form laut GitHub: "2027-11-28 00:00:00 UTC" oder mit Versatz wie "+0100"
+    when = datetime.datetime.strptime(expires.replace(" UTC", " +0000"), "%Y-%m-%d %H:%M:%S %z")
+    left = (when - datetime.datetime.now(datetime.timezone.utc)).days
+    if left < 30:
+        print(f"WARNUNG: GitHub-Token läuft in {left} Tagen ab ({expires}), rechtzeitig erneuern", file=sys.stderr)
+
+
+def tag_on_github(tag):
+    try:
+        call(f"{GH}/git/ref/tags/{urllib.parse.quote(tag)}", GH_H)
+        return True
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return False
+        raise
+
+
 def content_type(name):
     if name.endswith(".apk"):
         return "application/vnd.android.package-archive"
@@ -67,6 +99,7 @@ def content_type(name):
 
 
 def main():
+    check_token()
     rels = json.loads(call(f"{FJ}/releases?limit=100&draft=false", FJ_H))
     rels = [r for r in rels if not r["draft"]]
     rels.sort(key=lambda r: r["created_at"])
@@ -79,6 +112,8 @@ def main():
         tag = r["tag_name"]
         g = existing.get(tag)
         if g is None:
+            if not tag_on_github(tag):
+                sys.exit(f"{tag}: Tag fehlt noch auf GitHub; erst den Push-Mirror synchronisieren")
             g = gh_json(f"{GH}/releases", {
                 "tag_name": tag, "name": r["name"], "body": r["body"], "draft": False,
                 "prerelease": r["prerelease"], "make_latest": "true" if tag == latest else "false"})
