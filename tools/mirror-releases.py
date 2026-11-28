@@ -27,7 +27,12 @@ GH_UP = "https://uploads.github.com/repos/odomiel/Scidc2go"
 
 
 def token(name):
-    return open(os.path.expanduser(f"~/.config/{name}/token")).read().strip()
+    path = f"~/.config/{name}/token"
+    value = open(os.path.expanduser(path)).read().strip()
+    # Nie den Inhalt ausgeben: eine ungültige Kopfzeile ließe urllib den Token in der Fehlermeldung zeigen
+    if not value or any(c.isspace() for c in value):
+        sys.exit(f"{path} muss genau einen Token in einer Zeile enthalten")
+    return value
 
 
 FJ_H = {}
