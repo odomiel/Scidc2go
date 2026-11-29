@@ -381,6 +381,17 @@ object ScidFormat {
     // ------------------------------------------------------------------
     // Partie kodieren
 
+    /**
+     * Länge, auf die [b] (UTF-8) für höchstens [max] Bytes zu kürzen ist, ohne ein Zeichen zu teilen. Ein
+     * geteiltes Zeichen machte den ganzen Wert ungültig, und [decodeText] läse ihn dann als Latin-1.
+     */
+    internal fun utf8Cut(b: ByteArray, max: Int): Int {
+        if (b.size <= max) return b.size
+        var n = max
+        while (n > 0 && (b[n].toInt() and 0xC0) == 0x80) n--
+        return n
+    }
+
     class Encoded(val data: ByteArray, val entry: ScidIndexEntry, val names: Array<String>)
 
     /**
@@ -400,11 +411,11 @@ object ScidFormat {
                 out.write(ci + MAX_TAG_LEN + 1)
             } else {
                 val kb = k.toByteArray(Charsets.UTF_8)
-                val len = minOf(kb.size, MAX_TAG_LEN)
+                val len = utf8Cut(kb, MAX_TAG_LEN)
                 out.write(len); out.write(kb, 0, len)
             }
             val vb = v.toByteArray(Charsets.UTF_8)
-            val vl = minOf(vb.size, 255)
+            val vl = utf8Cut(vb, 255)
             out.write(vl); out.write(vb, 0, vl)
         }
         out.write(0)

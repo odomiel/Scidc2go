@@ -214,4 +214,19 @@ class ScidTest {
         Scid5Database.open(JavaFileSet(dir, "kp"), true).use { it.addGame(list[0]) }
         Scid5Database.open(JavaFileSet(dir, "kp"), false).use { assertEquals(list.size + 1, it.gameCount) }
     }
+
+    private fun scidRoundtrip(g: Game): Game {
+        val enc = org.scidc2go.db.ScidFormat.encodeGame(g)
+        return org.scidc2go.db.ScidFormat.decodeGame(enc.data, enc.entry) { _, _ -> "?" }
+    }
+
+    /** Zu lange Tags werden an einer Zeichengrenze gekürzt, Umlaute bleiben lesbar. */
+    @Test fun longUtf8TagKeepsCharacters() {
+        val g = Pgn.parseGame("[Annotator \"${"ä".repeat(200)}\"]\n[Ünterwegs \"x\"]\n\n1. e4 *")
+        g.tags["${"ö".repeat(130)}"] = "y"
+        val back = scidRoundtrip(g)
+        assertEquals("ä".repeat(127), back.tags["Annotator"])
+        assertEquals("x", back.tags["Ünterwegs"])
+        assertEquals("y", back.tags["ö".repeat(120)])
+    }
 }
