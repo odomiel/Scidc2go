@@ -229,4 +229,13 @@ class ScidTest {
         assertEquals("x", back.tags["Ünterwegs"])
         assertEquals("y", back.tags["ö".repeat(120)])
     }
+
+    /** Ein NUL im Kommentar darf die folgenden Kommentare nicht verschieben. */
+    @Test fun nulInComment() {
+        val g = Pgn.parseGame("1. e4 e5 2. Nf3 *")
+        val (a, b, c) = g.root.mainLine()
+        a.comment = "eins\u0000zwei"; b.comment = "drei"; c.comment = "vier"
+        val back = scidRoundtrip(g).root.mainLine()
+        assertEquals(listOf("einszwei", "drei", "vier"), back.map { it.comment })
+    }
 }

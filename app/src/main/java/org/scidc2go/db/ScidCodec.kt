@@ -481,7 +481,8 @@ object ScidFormat {
         encodeLine(game.root, encStart)
         out.write(ENCODE_END_GAME)
         for (c in comments) {
-            out.write(c.toByteArray(Charsets.UTF_8))
+            // Kommentare enden mit NUL; eines im Text verschöbe beim Lesen alle folgenden
+            out.write(c.replace("\u0000", "").toByteArray(Charsets.UTF_8))
             out.write(0)
         }
 
