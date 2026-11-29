@@ -306,8 +306,11 @@ class Position {
 
     fun legalMoves(): List<Move> = pseudoMoves().filter { isLegal(it) }
 
-    fun isCheckmate() = inCheck() && legalMoves().isEmpty()
-    fun isStalemate() = !inCheck() && legalMoves().isEmpty()
+    /** Gibt es einen legalen Zug? Bricht beim ersten ab, statt alle zu prüfen. */
+    fun hasLegalMove() = pseudoMoves().any { isLegal(it) }
+
+    fun isCheckmate() = inCheck() && !hasLegalMove()
+    fun isStalemate() = !inCheck() && !hasLegalMove()
 
     // ------------------------------------------------------------------
     // Zug ausführen (Scid: Position::DoSimpleMove, inkl. Pflege der Figurenlisten)
@@ -418,8 +421,9 @@ class Position {
                 if (m.promo != EMPTY) sb.append('=').append(PIECE_LETTERS[m.promo])
             } else {
                 sb.append(PIECE_LETTERS[type])
-                val others = legalMoves().filter {
-                    it.to == m.to && it.from != m.from && it.castle == 0 && board[it.from] == piece
+                // erst nach Zielfeld und Figur filtern, nur diese wenigen Züge auf Legalität prüfen
+                val others = pseudoMoves().filter {
+                    it.to == m.to && it.from != m.from && it.castle == 0 && board[it.from] == piece && isLegal(it)
                 }
                 if (others.isNotEmpty()) {
                     val sameFile = others.any { fileOf(it.from) == fileOf(m.from) }
@@ -434,7 +438,7 @@ class Position {
         }
         val after = copy()
         after.play(m)
-        if (after.inCheck()) sb.append(if (after.legalMoves().isEmpty()) '#' else '+')
+        if (after.inCheck()) sb.append(if (after.hasLegalMove()) '+' else '#')
         return sb.toString()
     }
 
@@ -443,18 +447,19 @@ class Position {
         var s = input.trim().trimEnd('+', '#', '!', '?').replace("0", "O")
         if (s == "--" || s == "Z0" || s == "OOOO") return Move.NULL
         if (s.isEmpty()) return null
-        val legal = legalMoves()
-        if (s == "O-O" || s == "OO") return legal.firstOrNull { it.castle == 1 }
-        if (s == "O-O-O" || s == "OOO") return legal.firstOrNull { it.castle == -1 }
+        // Pseudolegale Züge; geprüft wird erst, was zur Eingabe passt (Rochaden prüft schon canCastle)
+        val pseudo = pseudoMoves()
+        if (s == "O-O" || s == "OO") return pseudo.firstOrNull { it.castle == 1 }
+        if (s == "O-O-O" || s == "OOO") return pseudo.firstOrNull { it.castle == -1 }
 
         // Langschrift / UCI
         if (s.length in 4..5 && s[0] in 'a'..'h' && s[1] in '1'..'8' && s[2] in 'a'..'h' && s[3] in '1'..'8') {
             val from = parseSquare(s.substring(0, 2))
             val to = parseSquare(s.substring(2, 4))
             val promo = if (s.length == 5) PIECE_LETTERS.indexOf(s[4].uppercaseChar()) else EMPTY
-            legal.firstOrNull { it.from == from && it.to == to && it.promo == maxOf(promo, 0) && it.castle == 0 }
+            pseudo.firstOrNull { it.from == from && it.to == to && it.promo == maxOf(promo, 0) && it.castle == 0 && isLegal(it) }
                 ?.let { return it }
-            legal.firstOrNull { it.castle != 0 && it.from == from && (it.to == to || castleRook.contains(to)) }
+            pseudo.firstOrNull { it.castle != 0 && it.from == from && (it.to == to || castleRook.contains(to)) && isLegal(it) }
                 ?.let { return it }
         }
 
@@ -480,16 +485,16 @@ class Position {
             if (ch in 'a'..'h') dFile = ch - 'a'
             else if (ch in '1'..'8') dRank = ch - '1'
         }
-        val candidates = legal.filter {
+        val candidates = pseudo.filter {
             it.castle == 0 && it.to == to && typeOf(board[it.from]) == type && it.promo == promo &&
-                (dFile < 0 || fileOf(it.from) == dFile) && (dRank < 0 || rankOf(it.from) == dRank)
+                (dFile < 0 || fileOf(it.from) == dFile) && (dRank < 0 || rankOf(it.from) == dRank) && isLegal(it)
         }
         if (candidates.size == 1) return candidates[0]
         // Bauernzug ohne Umwandlungsangabe: Dame annehmen
         if (candidates.isEmpty() && type == PAWN && promo == EMPTY) {
-            return legal.firstOrNull {
+            return pseudo.firstOrNull {
                 it.to == to && typeOf(board[it.from]) == PAWN && it.promo == QUEEN &&
-                    (dFile < 0 || fileOf(it.from) == dFile)
+                    (dFile < 0 || fileOf(it.from) == dFile) && isLegal(it)
             }
         }
         return candidates.firstOrNull()

@@ -1079,7 +1079,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         path.reverse()
         val moves = path.map { it.move!!.uci(it.parent!!.pos) }
         engineLines = emptyList()
-        if (n.pos.legalMoves().isEmpty()) {
+        if (!n.pos.hasLegalMove()) {
             e.stop()
             return
         }
