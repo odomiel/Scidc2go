@@ -6,7 +6,7 @@ fehlende Releases auf GitHub an (älteste zuerst, das neueste als „latest“) 
 Vorhandene Releases und Anhänge bleiben unverändert, es kann also beliebig oft laufen.
 
 Von Forgejo wird nur gelesen; Repo und Releases sind öffentlich, deshalb ohne Token. Für GitHub:
-~/.config/github/token (Fine-grained, Contents: Read and write). Jeder hochgeladene Anhang wird über die
+~/.config/github/scidc2go/token (Fine-grained, Contents: Read and write). Jeder hochgeladene Anhang wird über die
 SHA-256 geprüft, die GitHub zu ihm meldet. Läuft der Token in weniger als 30 Tagen ab, warnt das Skript.
 Ein Release wird erst angelegt, wenn der Push-Mirror seinen Tag übertragen hat; sonst legte GitHub den Tag
 selbst auf dem aktuellen Stand des Hauptzweigs an.
@@ -24,10 +24,10 @@ import urllib.request
 FJ = "https://forgejo.mydir.ipv64.net/api/v1/repos/forgejouser/scidc2go"
 GH = "https://api.github.com/repos/odomiel/Scidc2go"
 GH_UP = "https://uploads.github.com/repos/odomiel/Scidc2go"
+GH_TOKEN = "~/.config/github/scidc2go/token"
 
 
-def token(name):
-    path = f"~/.config/{name}/token"
+def token(path):
     value = open(os.path.expanduser(path)).read().strip()
     # Nie den Inhalt ausgeben: eine ungültige Kopfzeile ließe urllib den Token in der Fehlermeldung zeigen
     if not value or any(c.isspace() for c in value):
@@ -36,7 +36,7 @@ def token(name):
 
 
 FJ_H = {}
-GH_H = {"Authorization": f"Bearer {token('github')}", "Accept": "application/vnd.github+json",
+GH_H = {"Authorization": f"Bearer {token(GH_TOKEN)}", "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28"}
 
 
@@ -74,7 +74,7 @@ def check_token():
             expires = resp.headers.get("github-authentication-token-expiration")
     except urllib.error.HTTPError as e:
         if e.code == 401:
-            sys.exit("GitHub lehnt den Token in ~/.config/github/token ab (abgelaufen oder widerrufen)")
+            sys.exit(f"GitHub lehnt den Token in {GH_TOKEN} ab (abgelaufen oder widerrufen)")
         raise
     if not expires:
         return
