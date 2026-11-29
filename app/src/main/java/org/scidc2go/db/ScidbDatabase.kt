@@ -79,6 +79,7 @@ class ScidbDatabase(private val files: DbFileSet) : ChessDatabase {
 
         val nb = files.openRead("scn").use { it.readAll() }
         checkMagic(nb, "Scidb.n")
+        if (nb.size < 10) throw LocalizedIOException(R.string.err_scidb_names)
         if (u16(nb, 8) != version) throw LocalizedIOException(R.string.err_scidb_names_mismatch)
         val r = Reader(nb, 10)
         r.u32() // Gesamtzahl
@@ -394,7 +395,7 @@ class ScidbGameDecoder(private val rec: ByteArray) {
             line.items.add(SItem(cur))
         }
         line.lastNode = cur
-        decodeVariation(line, cur, squares, pendingMove = null)
+        decodeVariation(line, cur, squares, pendingMove = null, depth = 0)
 
         text?.let { if (it.remaining > 0) assignText(line, it, game) }
         return game
@@ -457,7 +458,7 @@ class ScidbGameDecoder(private val rec: ByteArray) {
      * werden erst vor dem nächsten Zug nachgeführt ([pendingMove]), damit eine
      * Variante an der Stellung vor diesem Zug ansetzen kann.
      */
-    private fun decodeVariation(line: SLine, startNode: Node, squares: Squares, pendingMove: Triple<Move, Int, Int>?) {
+    private fun decodeVariation(line: SLine, startNode: Node, squares: Squares, pendingMove: Triple<Move, Int, Int>?, depth: Int) {
         var cur = startNode
         // ausstehender Zug: (Zug, Figurennummer, Farbe am Zug)
         var pending = pendingMove
@@ -487,10 +488,12 @@ class ScidbGameDecoder(private val rec: ByteArray) {
                 }
                 START_MARKER -> {
                     if (pending == null || cur.isRoot) throw LocalizedIOException(R.string.err_scidb_game)
+                    // wie MaxVariationLevel in Scidbs Decoder; sonst liefe der Stapel über (StackOverflowError)
+                    if (depth >= MAX_VARIATION_LEVEL) throw LocalizedIOException(R.string.err_scidb_game)
                     val sub = SLine(null)
                     lastItem.vars.add(sub)
                     // Die Figurennummern stehen noch vor dem ausstehenden Zug
-                    decodeVariationFrom(sub, cur.parent!!, squares.copy())
+                    decodeVariation(sub, cur.parent!!, squares.copy(), null, depth + 1)
                 }
                 NAG -> {
                     val nag = data.u8()
@@ -503,10 +506,6 @@ class ScidbGameDecoder(private val rec: ByteArray) {
                 else -> throw LocalizedIOException(R.string.err_scidb_game)
             }
         }
-    }
-
-    private fun decodeVariationFrom(sub: SLine, parent: Node, squares: Squares) {
-        decodeVariation(sub, parent, squares, null)
     }
 
     private fun applySquares(s: Squares, m: Move, pieceNum: Int, color: Int) {
@@ -545,6 +544,8 @@ class ScidbGameDecoder(private val rec: ByteArray) {
         val m: Move = when (typeOf(piece)) {
             KING -> when (nyb) {
                 14, 15 -> {
+                    // Scidb prüft das Rochaderecht ebenfalls; sonst spielte eine beschädigte Partie einen unmöglichen Zug
+                    if (!pos.canCastle(nyb == 14)) throw LocalizedIOException(R.string.err_scidb_game_detail, Text(R.string.detail_move))
                     val rank = rankOf(from)
                     Move(from, square(if (nyb == 14) 6 else 2, rank), castle = if (nyb == 14) 1 else -1)
                 }
@@ -727,5 +728,6 @@ class ScidbGameDecoder(private val rec: ByteArray) {
         const val TIMETABLE_SECTION = 1 shl 12
 
         const val EXTRA_TAG = 128
+        const val MAX_VARIATION_LEVEL = 300
     }
 }

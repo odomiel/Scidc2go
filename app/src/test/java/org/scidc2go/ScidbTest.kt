@@ -30,9 +30,8 @@ class ScidbTest {
         return head.toByteArray()
     }
 
-    @Test fun readDatabase() {
-        val dir = createTempDirectory().toFile()
-        // Index
+    /** Index mit einer Partie (Weiß 7, Schwarz 3, Turnier 5). */
+    private fun writeIndex(dir: File) {
         val sci = ByteArrayOutputStream()
         sci.write("Scidb.i".toByteArray()); sci.write(0)
         sci.u16(94); sci.u24(1); sci.write(0); sci.write(0); sci.write(0); sci.u16(0); sci.u16(0)
@@ -49,6 +48,11 @@ class ScidbTest {
         e[13] = (2700 shl 20) or ((2024 - 1200) shl 10) or (3 shl 3)
         for (v in e) { sci.u16(v ushr 16); sci.u16(v and 0xFFFF) }
         File(dir, "t.sci").writeBytes(sci.toByteArray())
+    }
+
+    @Test fun readDatabase() {
+        val dir = createTempDirectory().toFile()
+        writeIndex(dir)
         // Namen: Spieler, Orte, Turniere, Kommentatoren
         val scn = ByteArrayOutputStream()
         scn.write("Scidb.n".toByteArray()); scn.write(0); scn.u16(94)
@@ -109,5 +113,63 @@ class ScidbTest {
         assertEquals("1. e4 e5 2. Nf3 \$1 {Springer} ( {Idee} 2. Nc3 ) 2... Nc6 3. Bc4 Nf6 4. O-O {Ende} *", body)
         assertEquals("Italienisch", game.tags["Opening"])
         assertEquals("Test", game.tags["Quelle"])
+    }
+
+    /** Partiedatensatz nach 1.e4 e5 (Lauf) mit den Zugbytes [moves]. */
+    private fun recordWith(moves: ByteArray): ByteArray {
+        val head = ByteArrayOutputStream()
+        head.u16(518)
+        head.u24(2 + 3 + 2 + 2 + moves.size)
+        head.u16(2)
+        head.write(0x5F); head.write(0xCF)
+        head.write(moves)
+        return head.toByteArray()
+    }
+
+    private fun assertRejected(label: String, block: () -> Unit) {
+        try {
+            block()
+            throw AssertionError("$label: nicht abgewiesen")
+        } catch (_: java.io.IOException) {
+        } catch (e: RuntimeException) {
+            throw AssertionError("$label: ${e.javaClass.simpleName}", e)
+        } catch (e: StackOverflowError) {
+            throw AssertionError("$label: StackOverflowError", e)
+        }
+    }
+
+    /** 2.Nf3 mit [depth] ineinander verschachtelten Varianten 2.Nc3. */
+    private fun nested(depth: Int): ByteArray {
+        val b = ByteArrayOutputStream()
+        b.write(0xE7)
+        repeat(depth) { b.write(3); b.write(0xA8) }
+        repeat(depth + 1) { b.write(4); b.write(4) }
+        return recordWith(b.toByteArray())
+    }
+
+    /** Wie Scidb höchstens 300 Variantenebenen; tiefere Daten sind beschädigt und dürfen den Stapel nicht sprengen. */
+    @Test fun variationDepthIsLimited() {
+        val g = ScidbGameDecoder(nested(300)).decode()
+        var n = g.root.mainLine()[1]
+        var levels = 0
+        while (n.children.size > 1) { n = n.children[1]; levels++ }
+        assertEquals(1, levels)
+        assertRejected("301 Ebenen") { ScidbGameDecoder(nested(301)).decode() }
+        assertRejected("100000 Ebenen") { ScidbGameDecoder(nested(100000)).decode() }
+    }
+
+    @Test fun castlingNeedsRight() =
+        assertRejected("2.O-O mit Läufer und Springer auf f1/g1") { ScidbGameDecoder(recordWith(byteArrayOf(0x0E, 4, 4))).decode() }
+
+    @Test fun shortNameFile() {
+        val dir = createTempDirectory().toFile()
+        try {
+            writeIndex(dir)
+            File(dir, "t.scn").writeBytes("Scidb.n\u0000".toByteArray())
+            File(dir, "t.scg").writeBytes(ByteArray(10))
+            assertRejected(".scn mit 8 Bytes") { ScidbDatabase(JavaFileSet(dir, "t")).close() }
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 }
