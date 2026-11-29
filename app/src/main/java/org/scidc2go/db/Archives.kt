@@ -155,7 +155,10 @@ object Archives {
             ?: base("si3")?.let { Scid4Database(JavaFileSet(dir, it), v3 = true) }
             ?: find("pgn.gz")?.let { gz ->
                 val out = fileIn(dir, "entpackt-$name.pgn")
-                File(dir, gz).inputStream().use { extractGzip(it, out) }
+                val src = File(dir, gz)
+                val total = src.length().coerceAtLeast(1)
+                CountingInputStream(src.inputStream().buffered(1 shl 16)) { progress((it.toFloat() / total).coerceAtMost(1f)) }
+                    .use { extractGzip(it, out) }
                 pgn(out)
             }
             ?: find("pgn")?.let { pgn(File(dir, it)) }
