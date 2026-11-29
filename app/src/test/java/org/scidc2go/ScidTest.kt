@@ -238,4 +238,24 @@ class ScidTest {
         val back = scidRoundtrip(g).root.mainLine()
         assertEquals(listOf("einszwei", "drei", "vier"), back.map { it.comment })
     }
+
+    /** Beschädigte Partiedaten werden mit einer Meldung abgewiesen, nicht mit einer IndexOutOfBoundsException. */
+    @Test fun corruptGameDataIsRejected() {
+        val cases = mapOf(
+            "König e1 nach links unten vom Brett" to byteArrayOf(0, 0, 0x01, 15),
+            "König schlägt eigenen Bauern" to byteArrayOf(0, 0, 0x07, 15),
+            "Ende nach den Tags" to byteArrayOf(0),
+            "Ende vor der Wertlänge" to byteArrayOf(3, 'a'.code.toByte(), 'b'.code.toByte(), 'c'.code.toByte()),
+            "Ende nach Standardtag" to byteArrayOf(241.toByte()),
+        )
+        for ((label, data) in cases) {
+            try {
+                org.scidc2go.db.ScidFormat.decodeGame(data, org.scidc2go.db.ScidIndexEntry()) { _, _ -> "?" }
+                throw AssertionError("$label: nicht abgewiesen")
+            } catch (_: java.io.IOException) {
+            } catch (e: RuntimeException) {
+                throw AssertionError("$label: ${e.javaClass.simpleName}", e)
+            }
+        }
+    }
 }

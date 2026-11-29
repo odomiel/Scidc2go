@@ -194,6 +194,7 @@ object ScidFormat {
                 tagName = decodeText(data, p, tagLen)
                 p += tagLen
             }
+            if (tagLen != 255 && p >= data.size) throw LocalizedIOException(R.string.err_corrupt_game_detail, Text(R.string.detail_tags))
             val valueLen = if (tagLen != 255) (data[p++].toInt() and 0xFF) else 3
             if (p + valueLen > data.size) throw LocalizedIOException(R.string.err_corrupt_game_detail, Text(R.string.detail_tags))
             val value = decodeText(data, p, valueLen)
@@ -201,6 +202,7 @@ object ScidFormat {
             if (tagName != null) tags[tagName] = value
         }
         // Startstellung
+        if (p >= data.size) throw LocalizedIOException(R.string.err_corrupt_game)
         val sbFlags = data[p++].toInt()
         var fen: String? = null
         if (sbFlags and 1 != 0) {
@@ -360,7 +362,14 @@ object ScidFormat {
             KING -> {
                 return when (code) {
                     0 -> Move.NULL to p
-                    in 1..8 -> Move(from, from + kingDiff[code]) to p
+                    in 1..8 -> {
+                        val to = from + kingDiff[code]
+                        val t = if (to in 0..63) pos.board[to] else EMPTY
+                        if (to !in 0..63 || (t != EMPTY && (typeOf(t) == KING || colorOf(t) == c))) {
+                            throw LocalizedIOException(R.string.err_bad_king)
+                        }
+                        Move(from, to) to p
+                    }
                     9, 10 -> {
                         val rank = if (c == WHITE) 0 else 7
                         Move(from, square(if (code == 10) 6 else 2, rank), castle = if (code == 10) 1 else -1) to p
