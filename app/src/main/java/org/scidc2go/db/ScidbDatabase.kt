@@ -63,6 +63,8 @@ class ScidbDatabase(private val files: DbFileSet) : ChessDatabase {
     private val events: Array<String>
     private val eventSite: IntArray
     private val eventLookup: IntArray
+    /** Turnierdatum je Turnier (sortierte Position), null wenn keines gespeichert ist. */
+    private val eventDates: Array<String?>
     private val annotators: Array<String>
     private val annotatorLookup: IntArray
 
@@ -85,7 +87,7 @@ class ScidbDatabase(private val files: DbFileSet) : ChessDatabase {
         r.u32() // Gesamtzahl
         var pl: Pair<Array<String>, IntArray>? = null
         var si: Pair<Array<String>, IntArray>? = null
-        var ev: Triple<Array<String>, IntArray, IntArray>? = null
+        var ev: Triple<Pair<Array<String>, IntArray>, IntArray, Array<String?>>? = null
         var an: Pair<Array<String>, IntArray>? = null
         repeat(4) {
             val tag = r.bytes(8)
@@ -99,8 +101,9 @@ class ScidbDatabase(private val files: DbFileSet) : ChessDatabase {
                     val siteLk = si?.second ?: throw LocalizedIOException(R.string.err_scidb_names)
                     if (size < 0 || size.toLong() * 4 > r.end - r.p) throw LocalizedIOException(R.string.err_scidb_names)
                     val evSites = IntArray(size)
-                    val res = readSection(r, size, nextId, SectionKind.EVENT, siteLk to evSites)
-                    ev = Triple(res.first, res.second, evSites)
+                    val evDates = arrayOfNulls<String>(size)
+                    val res = readSection(r, size, nextId, SectionKind.EVENT, EventExtra(siteLk, evSites, evDates))
+                    ev = Triple(res, evSites, evDates)
                 }
                 'a' -> an = readSection(r, size, nextId, SectionKind.NAME, null)
                 else -> throw LocalizedIOException(R.string.err_scidb_names)
@@ -108,7 +111,7 @@ class ScidbDatabase(private val files: DbFileSet) : ChessDatabase {
         }
         players = pl!!.first; playerLookup = pl.second
         sites = si!!.first; siteLookup = si.second
-        events = ev!!.first; eventLookup = ev.second; eventSite = ev.third
+        events = ev!!.first.first; eventLookup = ev.first.second; eventSite = ev.second; eventDates = ev.third
         annotators = an!!.first; annotatorLookup = an.second
 
         val g = files.openRead("scg")
@@ -119,8 +122,11 @@ class ScidbDatabase(private val files: DbFileSet) : ChessDatabase {
 
     private enum class SectionKind { PLAYER, SITE, EVENT, NAME }
 
+    /** Zusatzangaben der Turniere: Ort-Lookup (Eingabe), Ort und Datum je Turnier (Ausgabe). */
+    private class EventExtra(val siteLookup: IntArray, val sites: IntArray, val dates: Array<String?>)
+
     private fun readSection(
-        r: Reader, count: Int, nextId: Int, kind: SectionKind, eventExtra: Pair<IntArray, IntArray>?,
+        r: Reader, count: Int, nextId: Int, kind: SectionKind, eventExtra: EventExtra?,
     ): Pair<Array<String>, IntArray> {
         // Jeder Eintrag belegt mindestens 4 Bytes; größere Zahlen im Kopf sind beschädigt (und würden Speicher belegen)
         if (count < 0 || count.toLong() * 4 > r.end - r.p) throw LocalizedIOException(R.string.err_scidb_names)
@@ -160,10 +166,17 @@ class ScidbDatabase(private val files: DbFileSet) : ChessDatabase {
                 SectionKind.SITE -> r.u16()
                 SectionKind.EVENT -> {
                     val siteId = r.u24()
-                    val (siteLk, evSites) = eventExtra!!
-                    evSites[i] = siteLk.getOrElse(siteId) { -1 }
+                    val extra = eventExtra!!
+                    extra.sites[i] = extra.siteLookup.getOrElse(siteId) { -1 }
+                    // wie Codec::readEventbase: Tag in flags, Jahr und Monat in einem weiteren u16
                     val flags = r.u16()
-                    if (flags != 0 && flags and 0x8000 != 0) r.u16()
+                    if (flags and 0x8000 != 0) {
+                        val ym = r.u16()
+                        val y10 = ym and 0x3FF
+                        if (y10 != ZERO_YEAR_10BITS) {
+                            extra.dates[i] = dateString(y10 + MIN_YEAR, (ym shr 10) and 15, (flags shr 10) and 31)
+                        }
+                    }
                 }
                 SectionKind.NAME -> {}
             }
@@ -184,7 +197,27 @@ class ScidbDatabase(private val files: DbFileSet) : ChessDatabase {
         val plies: Int, val year: Int, val month: Int, val day: Int,
         val round: Int, val subround: Int, val result: Int,
         val whiteElo: Int, val blackElo: Int, val gameOffset: Long, val positionId: Int,
-    )
+        val positionData: Int, val gameFlags: Int,
+    ) {
+        val deleted get() = gameFlags and FLAG_DELETED != 0
+
+        /**
+         * ECO wie GameInfo::eco(): nur für die Grundstellung; die aus dem ECO-Tag (Bit 20–28, A00 = 1),
+         * sonst der von Scidb aus der Eröffnungstabelle bestimmte Schlüssel (Bit 0–19, 11 Bit Unterteilung).
+         */
+        val eco: String get() {
+            if (positionId != STANDARD_IDN) return ""
+            val short = (positionData ushr 20) and 0x1FF
+            val key = positionData and 0xFFFFF
+            val basic = when {
+                short in 1..500 -> short - 1
+                key > 0 -> (key - 1) shr 11
+                else -> return ""
+            }
+            if (basic >= 500) return ""
+            return "${'A' + basic / 100}${(basic % 100).toString().padStart(2, '0')}"
+        }
+    }
 
     private fun entry(i: Int): Entry {
         if (i !in 0 until gameCount) throw IndexOutOfBoundsException()
@@ -209,14 +242,18 @@ class ScidbDatabase(private val files: DbFileSet) : ChessDatabase {
             blackElo = (w12 ushr 20) and 0xFFF,
             gameOffset = w(6).toLong() and 0xFFFFFFFFL,
             positionId = (w11 ushr 8) and 0xFFF,
+            positionData = w(4),
+            gameFlags = (w(10) ushr 8) and 0xFFFFFF,
         )
     }
 
-    private fun dateString(e: Entry): String {
-        if (e.year == 0) return "????.??.??"
-        val m = if (e.month == 0) "??" else e.month.toString().padStart(2, '0')
-        val d = if (e.day == 0) "??" else e.day.toString().padStart(2, '0')
-        return "${e.year}.$m.$d"
+    private fun dateString(e: Entry) = dateString(e.year, e.month, e.day)
+
+    private fun dateString(year: Int, month: Int, day: Int): String {
+        if (year == 0) return "????.??.??"
+        val m = if (month == 0) "??" else month.toString().padStart(2, '0')
+        val d = if (day == 0) "??" else day.toString().padStart(2, '0')
+        return "$year.$m.$d"
     }
 
     private fun roundString(e: Entry) = when {
@@ -245,8 +282,9 @@ class ScidbDatabase(private val files: DbFileSet) : ChessDatabase {
             result = resultString(e.result),
             whiteElo = e.whiteElo,
             blackElo = e.blackElo,
-            eco = "",
+            eco = e.eco,
             plies = e.plies,
+            deleted = e.deleted,
         )
     }
 
@@ -268,6 +306,8 @@ class ScidbDatabase(private val files: DbFileSet) : ChessDatabase {
         game.result = resultString(e.result)
         if (e.whiteElo > 0 && game.tags["WhiteElo"] == null) game.tags["WhiteElo"] = e.whiteElo.toString()
         if (e.blackElo > 0 && game.tags["BlackElo"] == null) game.tags["BlackElo"] = e.blackElo.toString()
+        if (game.tags["ECO"] == null) e.eco.takeIf { it.isNotEmpty() }?.let { game.tags["ECO"] = it }
+        if (game.tags["EventDate"] == null) eventDates.getOrNull(eventLookup.getOrElse(e.event) { -1 })?.let { game.tags["EventDate"] = it }
         val annotator = lookupName(annotators, annotatorLookup, e.annotator)
         if (annotator != "?" && annotator.isNotEmpty()) game.tags["Annotator"] = annotator
         return game
@@ -281,6 +321,8 @@ class ScidbDatabase(private val files: DbFileSet) : ChessDatabase {
         const val HEADER_END = 128
         const val MIN_YEAR = 1200
         const val ZERO_YEAR_10BITS = 2222 - 1200 + 1
+        const val STANDARD_IDN = 518
+        const val FLAG_DELETED = 1 // GameInfo::Flag_Deleted, in u32[10] ab Bit 8
 
         val TAG_NAMES = arrayOf(
         "Event", "Site", "Date", "Round", "White", "Black", "Result", "EventDate",

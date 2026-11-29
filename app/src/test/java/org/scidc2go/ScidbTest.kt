@@ -1,6 +1,8 @@
 package org.scidc2go
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.scidc2go.chess.Pgn
 import org.scidc2go.db.JavaFileSet
@@ -31,7 +33,7 @@ class ScidbTest {
     }
 
     /** Index mit einer Partie (Weiß 7, Schwarz 3, Turnier 5). */
-    private fun writeIndex(dir: File) {
+    private fun writeIndex(dir: File, positionData: Int = 0, gameFlags: Int = 0) {
         val sci = ByteArrayOutputStream()
         sci.write("Scidb.i".toByteArray()); sci.write(0)
         sci.u16(94); sci.u24(1); sci.write(0); sci.write(0); sci.write(0); sci.u16(0); sci.u16(0)
@@ -41,7 +43,9 @@ class ScidbTest {
         val white = 7; val black = 3; val event = 5
         e[2] = (white shl 8) or (black shr 16)
         e[3] = ((black and 0xFFFF) shl 16) or (2 shl 5) or 17
+        e[4] = positionData
         e[6] = 10
+        e[10] = gameFlags shl 8
         e[8] = (event shl 8) or 4
         e[11] = (518 shl 8) or 2
         e[12] = (2650 shl 20) or (6 shl 4)
@@ -52,7 +56,7 @@ class ScidbTest {
 
     @Test fun readDatabase() {
         val dir = createTempDirectory().toFile()
-        writeIndex(dir)
+        writeIndex(dir, positionData = (2 * 100 + 2 + 1) shl 20, gameFlags = 1) // ECO-Tag C02, gelöscht
         // Namen: Spieler, Orte, Turniere, Kommentatoren
         val scn = ByteArrayOutputStream()
         scn.write("Scidb.n".toByteArray()); scn.write(0); scn.u16(94)
@@ -63,7 +67,9 @@ class ScidbTest {
         scn.write("site\u0000\u0000\u0000\u0000".toByteArray()); scn.u24(1); scn.u24(1); scn.u24(1); scn.u24(1)
         scn.u24(0); scn.write(4); scn.write("Wijk".toByteArray()); scn.u16(0)
         scn.write("event\u0000\u0000\u0000".toByteArray()); scn.u24(1); scn.u24(1); scn.u24(1); scn.u24(6)
-        scn.u24(5); scn.write(6); scn.write("Tata S".toByteArray()); scn.u24(0); scn.u16(0)
+        // Turnierdatum 2024.01.13: Tag in flags (Bit 10–14, 0x8000 = Datum folgt), Jahr und Monat danach
+        scn.u24(5); scn.write(6); scn.write("Tata S".toByteArray()); scn.u24(0)
+        scn.u16(0x8000 or (13 shl 10)); scn.u16((2024 - 1200) or (1 shl 10))
         scn.write("annota\u0000\u0000".toByteArray()); scn.u24(0); scn.u24(0); scn.u24(0); scn.u24(0)
         File(dir, "t.scn").writeBytes(scn.toByteArray())
         // Partien
@@ -84,9 +90,20 @@ class ScidbTest {
             assertEquals("4.2", h.round)
             assertEquals("1/2-1/2", h.result)
             assertEquals(2700, h.whiteElo)
+            assertEquals("C02", h.eco)
+            assertTrue(h.deleted)
             val g = db.loadGame(0)
             assertEquals(2, g.plyCount)
+            assertEquals("C02", g.tags["ECO"])
+            assertEquals("2024.01.13", g.tags["EventDate"])
         }
+        // Ohne ECO-Tag gilt der von Scidb berechnete Schlüssel (hier B90 mit Unterteilung 5)
+        writeIndex(dir, positionData = (190 shl 11) + 5 + 1)
+        ScidbDatabase(JavaFileSet(dir, "t")).use { db ->
+            assertEquals("B90", db.header(0).eco)
+            assertFalse(db.header(0).deleted)
+        }
+        dir.deleteRecursively()
     }
 
     @Test fun decodeRecord() {
