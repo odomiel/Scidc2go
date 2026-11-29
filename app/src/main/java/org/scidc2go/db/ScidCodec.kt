@@ -463,28 +463,42 @@ object ScidFormat {
         }
         // Die Figurenindizes werden aus einer frisch aufgebauten Stellung bestimmt,
         // genau so, wie Scid sie beim Lesen rekonstruiert.
+        // Mit eigenem Stapel statt Rekursion, damit tief verschachtelte Varianten den Thread-Stapel nicht sprengen.
+        class LineState(var parent: Node, var pos: Position) { var nextVar = -1 }
         fun encodeLine(startParent: Node, startPos: Position) {
-            var parent = startParent
-            var pos = startPos
-            while (parent.children.isNotEmpty()) {
-                val m = parent.children[0]
-                encodeMove(m.move!!, pos, out)
-                for (nag in m.nags.take(8)) { out.write(ENCODE_NAG); out.write(nag and 0xFF); nNags++ }
-                // Scid kennt keine Kommentare vor einem Hauptzug: an den Zugkommentar anhängen
-                val mc = listOf(m.preComment, m.comment).filter { it.isNotEmpty() }.joinToString(" ")
-                if (mc.isNotEmpty()) { out.write(ENCODE_COMMENT); comments.add(mc); nComments++ }
-                for (v in parent.children.drop(1)) {
+            val stack = arrayListOf(LineState(startParent, startPos))
+            while (stack.isNotEmpty()) {
+                val s = stack.last()
+                val children = s.parent.children
+                if (s.nextVar < 0) {
+                    if (children.isEmpty()) {
+                        stack.removeAt(stack.size - 1)
+                        if (stack.isNotEmpty()) out.write(ENCODE_END_MARKER)
+                        continue
+                    }
+                    val m = children[0]
+                    encodeMove(m.move!!, s.pos, out)
+                    for (nag in m.nags.take(8)) { out.write(ENCODE_NAG); out.write(nag and 0xFF); nNags++ }
+                    // Scid kennt keine Kommentare vor einem Hauptzug: an den Zugkommentar anhängen
+                    val mc = listOf(m.preComment, m.comment).filter { it.isNotEmpty() }.joinToString(" ")
+                    if (mc.isNotEmpty()) { out.write(ENCODE_COMMENT); comments.add(mc); nComments++ }
+                    s.nextVar = 1
+                }
+                if (s.nextVar < children.size) {
+                    val v = children[s.nextVar++]
                     nVars++
                     out.write(ENCODE_START_MARKER)
                     if (v.preComment.isNotEmpty()) { out.write(ENCODE_COMMENT); comments.add(v.preComment); nComments++ }
-                    encodeMove(v.move!!, pos, out)
+                    encodeMove(v.move!!, s.pos, out)
                     for (nag in v.nags.take(8)) { out.write(ENCODE_NAG); out.write(nag and 0xFF); nNags++ }
                     if (v.comment.isNotEmpty()) { out.write(ENCODE_COMMENT); comments.add(v.comment); nComments++ }
-                    encodeLine(v, pos.copy().also { it.play(v.move) })
-                    out.write(ENCODE_END_MARKER)
+                    stack.add(LineState(v, s.pos.copy().also { it.play(v.move) }))
+                } else {
+                    val m = children[0]
+                    s.pos = s.pos.copy().also { it.play(m.move!!) }
+                    s.parent = m
+                    s.nextVar = -1
                 }
-                pos = pos.copy().also { it.play(m.move) }
-                parent = m
             }
         }
         val encStart = if (custom) Position.fromFen(game.startPosition.toFen())!! else Position.startPos()

@@ -257,26 +257,44 @@ object Pgn {
         return sb.toString()
     }
 
+    /** Stand einer Zugfolge beim Schreiben: [node] ist der letzte geschriebene Zug, [nextVar] die nächste Variante. */
+    private class LineState(var node: Node, var needNumber: Boolean) {
+        var nextVar = -1 // -1: Hauptzug nach [node] noch nicht geschrieben
+    }
+
+    /**
+     * Schreibt die Züge ab [start] samt Varianten. Mit eigenem Stapel statt Rekursion, damit tief verschachtelte
+     * Varianten den Thread-Stapel nicht überlaufen lassen.
+     */
     private fun writeLine(start: Node, out: StringBuilder, forceNumber: Boolean) {
-        var node = start
-        var needNumber = forceNumber
-        while (node.children.isNotEmpty()) {
-            val main = node.children[0]
-            writeMove(main, out, needNumber)
-            needNumber = false
-            if (main.comment.isNotEmpty()) needNumber = true
-            for (v in node.children.drop(1)) {
+        val stack = ArrayList<LineState>()
+        stack.add(LineState(start, forceNumber))
+        while (stack.isNotEmpty()) {
+            val s = stack.last()
+            val children = s.node.children
+            if (s.nextVar < 0) {
+                if (children.isEmpty()) {
+                    stack.removeAt(stack.size - 1)
+                    if (stack.isNotEmpty()) {
+                        out.append(") ")
+                        stack.last().needNumber = true
+                    }
+                    continue
+                }
+                val main = children[0]
+                writeMove(main, out, s.needNumber)
+                s.needNumber = main.comment.isNotEmpty()
+                s.nextVar = 1
+            }
+            if (s.nextVar < children.size) {
+                val v = children[s.nextVar++]
                 out.append("( ")
                 writeMove(v, out, true)
-                if (v.comment.isNotEmpty() || v.children.size > 1) {
-                    writeLine(v, out, true)
-                } else {
-                    writeLine(v, out, false)
-                }
-                out.append(") ")
-                needNumber = true
+                stack.add(LineState(v, v.comment.isNotEmpty() || v.children.size > 1))
+            } else {
+                s.node = children[0]
+                s.nextVar = -1
             }
-            node = main
         }
     }
 
