@@ -133,6 +133,7 @@ object ScidFormat {
         if (eco <= 0) return ""
         val code = eco - 1
         val basic = code / 131
+        if (basic >= 500) return "" // jenseits von E99: beschädigter Wert
         val sb = StringBuilder()
         sb.append('A' + basic / 100).append('0' + (basic % 100) / 10).append('0' + basic % 10)
         val ext = code % 131

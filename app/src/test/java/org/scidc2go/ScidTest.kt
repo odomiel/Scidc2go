@@ -258,4 +258,11 @@ class ScidTest {
             }
         }
     }
+
+    @Test fun ecoOutOfRange() {
+        val f = org.scidc2go.db.ScidFormat
+        assertEquals("E99", f.ecoToString(f.ecoFromString("E99")))
+        assertEquals("", f.ecoToString(f.ecoFromString("E99") + 131))
+        assertEquals("", f.ecoToString(65535))
+    }
 }
