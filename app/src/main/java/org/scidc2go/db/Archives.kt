@@ -175,11 +175,12 @@ object Archives {
             val buf = ByteArray(1 shl 16)
             while (true) {
                 val e = z.nextEntry ?: break
-                if (e.isDirectory || !e.hasStream() || e.isAntiItem) continue
+                if (e.isDirectory || e.isAntiItem) continue
                 val name = File((e.name ?: continue).replace('\\', '/')).name
                 if (name.isEmpty() || name == "." || name == ".." || name in names) continue
+                // Leere Dateien haben keinen Datenstrom, gehören aber zur Datenbank (etwa eine leere .pgn)
                 extractTo(fileIn(dir, name)).use { out ->
-                    while (true) {
+                    while (e.hasStream()) {
                         val n = z.read(buf)
                         if (n < 0) break
                         out.write(buf, 0, n)

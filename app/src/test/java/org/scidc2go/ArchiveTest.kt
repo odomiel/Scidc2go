@@ -225,4 +225,14 @@ class ArchiveTest {
         Archives.extractGzip(bytes.inputStream(), File(dir, "ok.pgn"))
         assertEquals(20L shl 20, File(dir, "ok.pgn").length())
     }
+
+    /** Leere Dateien stehen im 7z ohne Datenstrom; sie müssen trotzdem entpackt werden. */
+    @Test fun sevenZipEmptyFile() {
+        val dir = createTempDirectory().toFile()
+        val archive = File(createTempDirectory().toFile(), "x.sc7")
+        Archives.write7z(archive, listOf("leer.pgn" to { ByteArray(0).inputStream() }))
+        assertEquals(listOf("leer.pgn"), Archives.extract7z(archive, dir))
+        assertEquals(0L, File(dir, "leer.pgn").length())
+        Archives.open7zExtracted(dir, "leer", {}).use { assertEquals(0, it.gameCount) }
+    }
 }
