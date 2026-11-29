@@ -114,8 +114,8 @@ object Archives {
                 if ((it and 0xFFFFFFFFL) != crc.value) throw LocalizedIOException(R.string.err_checksum_file, name)
             }
             names.add(name)
-            inp.readLine()          // Zeilenende nach den Daten
-            line = inp.readLine()   // nächste Datei oder Dateiende
+            // Zeilenende nach den Daten; Scidb schreibt genau eines, weitere Leerzeilen sind harmlos
+            do line = inp.readLine() while (line != null && line.isBlank())
         }
         return names
     }

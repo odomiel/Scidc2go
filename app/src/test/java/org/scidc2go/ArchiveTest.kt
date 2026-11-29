@@ -28,7 +28,7 @@ class ArchiveTest {
     private fun pgns(db: ChessDatabase) = (0 until db.gameCount).map { Pgn.write(db.loadGame(it)) }
 
     /** Schreibt ein Scidb-Archiv so, wie es `archive::packFiles` in Scidbs `tcl/utils/archive.tcl` tut. */
-    private fun scidbArchive(files: List<Pair<File, String>>, corrupt: Boolean = false): ByteArray {
+    private fun scidbArchive(files: List<Pair<File, String>>, corrupt: Boolean = false, blankLines: Boolean = false): ByteArray {
         val out = ByteArrayOutputStream()
         fun puts(s: String, newline: Boolean = true) = out.write((if (newline) "$s\n" else s).toByteArray())
         puts("iveArch")
@@ -43,6 +43,7 @@ class ArchiveTest {
             } else data
             val crc = CRC32().apply { update(stored) }.value
             puts("")
+            if (blankLines) { puts(""); puts("\r") }
             puts("<-- H E A D -->")
             puts("<FileName> ${f.name}")
             puts("<FileSize> ${data.size}")
@@ -70,6 +71,16 @@ class ArchiveTest {
         assertEquals(expected, pgns(db))
         db.close()
         assertFalse("Arbeitsverzeichnis wird beim Schließen gelöscht", dir.exists())
+    }
+
+    /** Zusätzliche Leerzeilen zwischen den Dateien (nicht von Scidb, aber von Hand bearbeitet) sind kein Fehler. */
+    @Test fun scidbArchiveWithBlankLines() {
+        val dir = createTempDirectory().toFile()
+        val files = listOf("si4", "sg4", "sn4").map { File(resDir, "s4.$it") to "raw" }
+        val names = Archives.extractScidbArchive(scidbArchive(files, blankLines = true).inputStream(), dir)
+        assertEquals(listOf("s4.si4", "s4.sg4", "s4.sn4"), names)
+        for ((f, _) in files) assertTrue(f.readBytes().contentEquals(File(dir, f.name).readBytes()))
+        dir.deleteRecursively()
     }
 
     @Test(expected = IOException::class)
