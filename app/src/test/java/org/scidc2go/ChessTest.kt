@@ -107,4 +107,22 @@ class ChessTest {
         assertEquals(0L, Pgn.dateToMillis("1970.01.01"))
         for (bad in listOf("2024.??.??", "????.??.??", "2023.02.29", "2024.13.01", "")) assertEquals(bad, null, Pgn.dateToMillis(bad))
     }
+
+    /** Eine BOM am Dateianfang darf die erste Partie nicht leeren. */
+    @Test fun pgnWithBom() {
+        val f = java.io.File.createTempFile("bom", ".pgn")
+        try {
+            f.writeBytes(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) +
+                "[White \"Müller\"]\n[Black \"B\"]\n\n1. e4 e5 2. Nf3 *\n".toByteArray())
+            org.scidc2go.db.PgnDatabase("x", java.io.RandomAccessFile(f, "r").channel).use { db ->
+                assertEquals(1, db.gameCount)
+                assertEquals("Müller", db.header(0).white)
+                val g = db.loadGame(0)
+                assertEquals("Müller", g.white)
+                assertEquals(3, g.root.mainLine().size)
+            }
+        } finally {
+            f.delete()
+        }
+    }
 }

@@ -18,6 +18,9 @@
 package org.scidc2go.chess
 
 object Pgn {
+    /** Leerraum im PGN; dazu die BOM (U+FEFF), die manche Programme an den Dateianfang schreiben. */
+    private fun Char.isPgnSpace() = isWhitespace() || this == '\uFEFF'
+
     /**
      * PGN-Datum (`JJJJ.MM.TT`) als Millisekunden seit 1970 (UTC, wie der Datumswähler von Compose sie erwartet);
      * null, wenn es nicht vollständig und gültig ist.
@@ -42,7 +45,7 @@ object Pgn {
         var i = 0
         val n = text.length
         while (i < n) {
-            while (i < n && text[i].isWhitespace()) i++
+            while (i < n && text[i].isPgnSpace()) i++
             if (i >= n || text[i] != '[') break
             val end = findTagEnd(text, i)
             parseTagLine(text.substring(i + 1, end), tags)
@@ -97,7 +100,7 @@ object Pgn {
         var i = 0
         val n = text.length
         while (i < n) {
-            while (i < n && text[i].isWhitespace()) i++
+            while (i < n && text[i].isPgnSpace()) i++
             if (i < n && text[i] == '[') i = findTagEnd(text, i) + 1 else break
         }
         parseMoves(text, i, game)
@@ -119,7 +122,7 @@ object Pgn {
         while (i < n) {
             val c = text[i]
             when {
-                c.isWhitespace() -> i++
+                c.isPgnSpace() -> i++
                 c == '{' -> {
                     val end = text.indexOf('}', i + 1).let { if (it < 0) n else it }
                     val comment = text.substring(i + 1, end).replace(Regex("\\s+"), " ")
