@@ -7,6 +7,7 @@
 # Exit-Code 0: alles aktuell, 1: Updates oder Sicherheitslücken gefunden, 2: Prüfung fehlgeschlagen.
 import json
 import re
+import socket
 import sys
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -16,6 +17,11 @@ ROOT = Path(__file__).resolve().parent.parent
 GOOGLE = "https://dl.google.com/android/maven2"
 CENTRAL = "https://repo1.maven.org/maven2"
 UNSTABLE = re.compile(r"(alpha|beta|rc|dev|eap|snapshot|m\d)", re.I)
+
+
+# IPv4 zuerst: urllib probiert die Adressen nacheinander, eine tote IPv6-Adresse kostet je Abruf den vollen Timeout
+_getaddrinfo = socket.getaddrinfo
+socket.getaddrinfo = lambda *a, **k: sorted(_getaddrinfo(*a, **k), key=lambda i: i[0] != socket.AF_INET)
 
 
 def fetch(url, data=None):
