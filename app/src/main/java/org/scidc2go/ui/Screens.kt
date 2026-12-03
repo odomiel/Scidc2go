@@ -266,11 +266,12 @@ fun FilesScreen(vm: AppViewModel, snackbar: SnackbarHostState) {
                 LazyColumn(Modifier.fillMaxSize()) {
                     items(vm.dbEntries, key = { it.baseName + it.format }) { e ->
                         ListItem(
-                            headlineContent = { Text(e.baseName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             supportingContent = { Text(formatSize(e.size, LocalConfiguration.current.locales[0])) },
                             trailingContent = { AssistChip({ vm.openDatabase(e) }, { Text(stringResource(e.format.label)) }) },
                             modifier = Modifier.combinedClickable(onClick = { vm.openDatabase(e) }),
-                        )
+                        ) {
+                            Text(e.baseName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                         HorizontalDivider()
                     }
                 }
