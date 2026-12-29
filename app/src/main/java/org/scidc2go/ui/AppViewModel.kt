@@ -888,6 +888,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             message = str(R.string.err_engine_missing)
             selectEngine("")
         }
+        // Fremde Engine: beim ersten Einschalten den Paketnamen und den Rechte-Hinweis zeigen
+        if (oex != null && !prefs.getBoolean("oex_confirmed:${oex.packageName}", false)) {
+            oexNotice = oex
+            return
+        }
         if (oex == null && !StockfishNet.file(ctx.filesDir).exists()) {
             netRequest = true
             return
@@ -907,6 +912,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     fun cancelNetRequest() { netRequest = false }
+
+    /** Fremde Engine, für die noch kein Rechte-Hinweis bestätigt wurde; null = keiner offen. */
+    var oexNotice by mutableStateOf<OexEngine?>(null)
+        private set
+
+    /** Merkt die Engine-App als bestätigt und startet die Engine. */
+    fun confirmOexNotice() {
+        oexNotice?.let { prefs.edit { putBoolean("oex_confirmed:${it.packageName}", true) } }
+        oexNotice = null
+        toggleEngine()
+    }
+
+    fun cancelOexNotice() { oexNotice = null }
 
     /** Lädt das Stockfish-Netz und startet danach die Engine. */
     fun downloadNet() {

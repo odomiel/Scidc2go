@@ -193,6 +193,15 @@ fun Scidc2goApp(vm: AppViewModel) {
                             dismissButton = { TextButton({ vm.cancelNetRequest() }) { Text(stringResource(R.string.cancel)) } },
                         )
                     }
+                    vm.oexNotice?.let { e ->
+                        AlertDialog(
+                            onDismissRequest = { vm.cancelOexNotice() },
+                            title = { Text(stringResource(R.string.oex_notice_title)) },
+                            text = { Text(stringResource(R.string.oex_notice_text, e.name, e.packageName)) },
+                            confirmButton = { TextButton({ vm.confirmOexNotice() }) { Text(stringResource(R.string.ok)) } },
+                            dismissButton = { TextButton({ vm.cancelOexNotice() }) { Text(stringResource(R.string.cancel)) } },
+                        )
+                    }
                     vm.busy?.let { label ->
                         Surface(
                             Modifier.align(Alignment.BottomCenter).fillMaxWidth(),

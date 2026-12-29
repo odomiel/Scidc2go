@@ -57,6 +57,8 @@
     <string name="engine_builtin">Stockfish (eingebaut)</string>
     <string name="oex_hint_none">Weitere Engines erscheinen hier, wenn Engine-Apps nach dem Open-Exchange-Standard (OEX) installiert sind.</string>
     <string name="oex_hint">Weitere Engines stammen aus installierten Engine-Apps (Open Exchange).</string>
+    <string name="oex_notice_title">Fremde Engine</string>
+    <string name="oex_notice_text">Die Engine „%1$s“ stammt aus der App „%2$s“ und läuft mit den Rechten von Scidc2go: Sie kann auf die Dateien der App und die freigegebenen Datenbank-Ordner zugreifen.</string>
 
     <!-- Über -->
     <string name="about_text" tools:ignore="TypographyFractions">Schachdatenbanken unterwegs: lesen von Scid 3/4/5, Scidb und PGN (auch Scidb-Archive .scv sowie PGN als .gz oder .zip), schreiben von Scid 5.</string>
