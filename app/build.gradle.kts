@@ -17,8 +17,8 @@ android {
         minSdk = 29
         // 37 erst, wenn auf Android 17 getestet werden kann
         targetSdk = 36
-        versionCode = 29
-        versionName = "0.19.1"
+        versionCode = 30
+        versionName = "0.20.0"
     }
 
     // Signierschlüssel für Release-Builds: keystore.properties (nicht im Repository)
