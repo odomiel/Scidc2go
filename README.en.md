@@ -71,10 +71,14 @@ org.scidc2go
      included). The arrow icon next to the back arrow expands players, event, date, result and the opening of
      the game. The names come from the Lichess opening table and are in English.
    - **Analysis** in the menu (⋮) starts the selected engine. Its lines are shown above the board (beside it in
-     landscape); tapping a line plays its first move.
+     landscape); tapping a line plays its first move. The icon at the end of a line (or a long press on the line)
+     inserts the whole engine line from the current position as a variation into the game; score and depth are
+     added as a comment at the end of the variation.
    - **Show comments** and **Show variations** in the menu hide comments or variations in the move list
      (the setting is remembered). The variation containing the current move always stays visible.
-   - Menu: game data, comment, promote or delete a variation, copy PGN/FEN, paste PGN.
+   - Menu: **game data**, comment, promote or delete a variation, copy PGN/FEN, paste PGN.
+     In the “Game data” dialog, a calendar icon next to the date picks the date, and a dropdown next to the
+     result offers 1-0, 0-1, 1/2-1/2 and * (other values can still be typed by hand).
    - **Share** (icon in the top bar): the game as a PGN file and text, or the position as FEN, to other apps.
    - **Save**: into the open Scid 5 database (replace or as a new game) or into another or a new Scid 5 database
      in the folder.

@@ -71,10 +71,14 @@ org.scidc2go
      Das Pfeilsymbol neben dem Zurück-Pfeil klappt Spieler, Turnier, Datum, Ergebnis und die Eröffnung der
      Partie aus. Die Namen stammen aus der Eröffnungstabelle von Lichess und sind englisch.
    - **Analyse** im Menü (⋮) startet die gewählte Engine. Ihre Varianten stehen über dem Brett (im Querformat
-     daneben); ein Antippen einer Variante spielt deren ersten Zug.
+     daneben); ein Antippen einer Variante spielt deren ersten Zug. Das Symbol am Ende einer Zeile (oder ein
+     langer Druck auf die Zeile) fügt die ganze Engine-Variante ab der aktuellen Stellung als Variante in die
+     Partie ein; Bewertung und Suchtiefe kommen als Kommentar an das Ende der Variante.
    - **Kommentare anzeigen** und **Varianten anzeigen** im Menü blenden Kommentare bzw. Varianten in der Zugliste
      aus (die Einstellung bleibt erhalten). Die Variante mit dem aktuellen Zug bleibt immer sichtbar.
-   - Menü: Partiedaten, Kommentar, Variante hochstufen oder löschen, PGN/FEN kopieren, PGN einfügen.
+   - Menü: **Partiedaten**, Kommentar, Variante hochstufen oder löschen, PGN/FEN kopieren, PGN einfügen.
+     Im Dialog „Partiedaten" wählt ein Kalender-Symbol neben dem Datum das Datum aus, und eine Auswahlliste
+     neben dem Ergebnis bietet 1-0, 0-1, 1/2-1/2 und * an (andere Werte lassen sich weiterhin von Hand eintragen).
    - **Teilen** (Symbol in der Kopfleiste): die Partie als PGN-Datei und Text oder die Stellung als FEN an
      andere Apps.
    - **Speichern**: in die geöffnete Scid-5-Datenbank (ersetzen oder neu) oder in eine andere bzw. neue Scid-5-Datenbank im Ordner.
