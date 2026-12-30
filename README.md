@@ -1,161 +1,168 @@
+<p align="center">
+  <img src="docs/icon.png" width="160" alt="Scidc2go">
+</p>
+
 # Scidc2go
 
-*[English version](README.en.md)*
+*[Deutsche Fassung](README.de.md)*
 
-Schachdatenbanken unterwegs: eine schlanke Android-App für Smartphone und Tablet.
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](COPYING)
+[![Platform](https://img.shields.io/badge/platform-Android%2010%2B-brightgreen.svg)](#installation)
 
-- **Lesen:** Scid 3 (`.si3`), Scid 4 (`.si4`), Scid 5 (`.si5`), Scidb (`.sci`, Dateiversion 94), PGN,
-  außerdem gepackt wie in Scidb: Scidb-Archive (`.scv`), PGN mit gzip (`.pgn.gz`) und ZIP-Archive mit PGN-Dateien (`.zip`),
-  sowie das eigene Format `.sc7` (7z-Archiv mit einer Datenbank)
-- **Schreiben:** Scid 5. Partien ersetzen, neu anhängen, zum Löschen markieren, neue Datenbanken anlegen;
-  außerdem jede Datenbank als `.sc7` packen
-- **Analyse:** Stockfish 19 ist eingebaut (NNUE, 1–5 Varianten). Das Netz (98 MB) lädt die App beim ersten
-  Einschalten der Analyse einmalig von stockfishchess.org; nur dafür braucht sie die Internet-Berechtigung.
-- **Ansichten:** Datenbankliste mit Suche und Brettansicht mit Zugliste, Varianten, Kommentaren, Bewertungszeichen und Eröffnungsnamen.
-  Auf Tablets (ab 840 dp Breite) stehen Partieliste und Brett nebeneinander.
-- **Sprachen:** Deutsch und Englisch, nach der Systemsprache oder in den Einstellungen wählbar.
+Chess databases on the go: a lean Android app for phones and tablets.
 
-Freie Software unter der GNU GPL Version 3 oder später (siehe `COPYING`), ohne proprietäre Bestandteile.
+- **Reads:** Scid 3 (`.si3`), Scid 4 (`.si4`), Scid 5 (`.si5`), Scidb (`.sci`, file version 94), PGN,
+  and compressed formats as in Scidb: Scidb archives (`.scv`), gzipped PGN (`.pgn.gz`) and ZIP archives with PGN files (`.zip`),
+  as well as the app's own format `.sc7` (a 7z archive containing one database)
+- **Writes:** Scid 5. Replace games, append new ones, mark them for deletion, create new databases;
+  any database can also be packed as `.sc7`
+- **Analysis:** Stockfish 19 is built in (NNUE, 1–5 lines). The app downloads the network (98 MB) once from
+  stockfishchess.org when analysis is first switched on; that is the only reason it needs internet permission.
+- **Views:** database list with search, and a board view with move list, variations, comments, annotation symbols and opening names.
+  On tablets (840 dp wide and more) the game list and the board are shown side by side.
+- **Languages:** English and German, following the system language or chosen in the settings.
+
+Free software under the GNU GPL version 3 or later (see `COPYING`), with no proprietary components.
 
 ## Installation
 
-Die APK liegt bei den [Releases](https://forgejo.mydir.ipv64.net/forgejouser/scidc2go/releases) (Android 10 oder neuer). Updates lassen sich mit
-[Obtainium](https://github.com/ImranR98/Obtainium) beziehen: `https://forgejo.mydir.ipv64.net/forgejouser/scidc2go` als Forgejo-Quelle eintragen.
+The APK is available from the [releases](https://forgejo.mydir.ipv64.net/forgejouser/scidc2go/releases) (Android 10 or later). Updates can be obtained with
+[Obtainium](https://github.com/ImranR98/Obtainium): add `https://forgejo.mydir.ipv64.net/forgejouser/scidc2go` as a Forgejo source.
 
-Alle Releases sind mit demselben Schlüssel signiert. SHA-256-Fingerabdruck des Zertifikats
-(zum Prüfen mit `apksigner verify --print-certs` oder [AppVerifier](https://github.com/soupslurpr/AppVerifier)):
+All releases are signed with the same key. SHA-256 fingerprint of the certificate
+(to check with `apksigner verify --print-certs` or [AppVerifier](https://github.com/soupslurpr/AppVerifier)):
 
 ```
 org.scidc2go
 50:CB:55:32:E4:89:68:80:C4:A0:29:44:71:23:3A:0B:BA:CE:52:51:AC:19:F1:F9:D5:25:AC:E3:AE:94:5A:F1
 ```
 
-## Bedienung
+## Usage
 
-1. **Ordner wählen**: den Ordner mit den Datenbanken freigeben (Storage Access Framework).
-   Scid-Datenbanken bestehen aus drei Dateien, deshalb wird der ganze Ordner freigegeben.
-   Alternativ öffnet **Dateien öffnen** einzelne Dateien, etwa aus der Nextcloud-App. Bei Scid und Scidb genügt
-   eine Datei der Datenbank: Liegt sie in einem schon freigegebenen Ordner (oder einem Unterordner davon), öffnet
-   die App die Datenbank direkt. Sonst fragt sie einmalig nach dem Ordner, denn Android erlaubt den Zugriff auf
-   die übrigen Dateien nur mit Ordnerfreigabe. Fehlt eine Datei der Datenbank, meldet die App welche.
-   Gepackte Datenbanken (`.scv`, `.pgn.gz`, `.zip`, `.sc7`) entpackt die App beim Öffnen in ihren Cache und öffnet sie
-   schreibgeschützt; beim Schließen wird die entpackte Kopie gelöscht. Ein Scidb-Archiv darf wie in Scidb eine
-   Scidb-, Scid-3/4- oder PGN-Datenbank enthalten. Aus einem ZIP-Archiv werden alle
-   PGN-Dateien hintereinander gelesen, wie in Scidb. Zum Bearbeiten lassen sie sich in Scid 5 konvertieren.
-2. Datenbank antippen, um die Partieliste zu sehen. Das Suchfeld durchsucht Spieler, Turnier, Ort, Datum, ECO und Runde.
-   Langes Drücken auf eine Partie öffnet ein Menü: Löschmarkierung setzen oder entfernen, oder die Partie
-   endgültig löschen (nur Scid 5). Das Menü (⋮) der Partieliste löscht alle markierten Partien auf einmal.
-   Gelöschte Partien verschwinden aus dem Index; ihre Daten bleiben bis zum Komprimieren ungenutzt in der
-   `.sg5`-Datei. **Datenbank komprimieren** (ebenfalls im Menü) entfernt die markierten Partien, ungenutzten
-   Platz und nicht mehr verwendete Namen. Dabei entsteht zuerst eine vollständige Kopie (`name.neu`); erst
-   danach wird das Original ersetzt, so dass bei einem Abbruch immer eine vollständige Datenbank übrig bleibt.
-   **In Scid 5 konvertieren** (Menü der Partieliste) schreibt eine Scid-3/4-, Scidb- oder PGN-Datenbank in eine
-   neue Scid-5-Datenbank im selben Ordner; das Original bleibt unverändert. Partien, die sich nicht übernehmen
-   lassen (defekt oder größer als 128 KB), werden übersprungen und gemeldet.
-   **Als 7z-Archiv packen** (ebenfalls im Menü) legt die Dateien einer Scid-3/4/5-, Scidb- oder PGN-Datenbank
-   unverändert in ein 7z-Archiv `name.sc7` im selben Ordner, etwa mit `name.si5`, `name.sg5` und `name.sn5`.
-   Es ist ein gewöhnliches 7z-Archiv (LZMA2): 7-Zip erkennt es am Inhalt und entpackt es trotz der eigenen Endung;
-   Packer, die nach der Endung gehen, öffnen es nach dem Umbenennen in `.7z`. Umgekehrt öffnet die App jedes 7z-Archiv mit
-   der Endung `.sc7`, das die Dateien einer Datenbank enthält; das Format erkennt sie an den Dateien
-   (Ordner im Archiv spielen keine Rolle). Das **Teilen**-Symbol der Partieliste gibt die Datenbank an eine
-   andere App weiter, etwa Mail oder Nextcloud: PGN und Archive als Datei, Scid und Scidb als `.sc7`.
-   Die genaue Beschreibung des Formats für andere Programme steht in
-   [docs/sc7.md](docs/sc7.md).
-   **Neue Partie** im Menü der Partieliste öffnet ein leeres Brett; **Speichern** hängt die Partie dann an die
-   geöffnete Scid-5-Datenbank an (oder legt sie in einer anderen ab).
-3. Partie antippen, um die Brettansicht zu öffnen.
-   - Züge eingeben: Figur auf das Zielfeld ziehen (oder Figur und Zielfeld nacheinander antippen).
-     Weicht der Zug von der Partie ab, entsteht eine Variante.
-   - Ein Zug in der Zugliste springt zu dieser Stellung.
-   - Unter dem Brett stehen ECO-Code und Name der Eröffnung der aktuellen Stellung (auch nach Zugumstellung).
-     Das Pfeilsymbol neben dem Zurück-Pfeil klappt Spieler, Turnier, Datum, Ergebnis und die Eröffnung der
-     Partie aus. Die Namen stammen aus der Eröffnungstabelle von Lichess und sind englisch.
-   - **Analyse** im Menü (⋮) startet die gewählte Engine. Ihre Varianten stehen über dem Brett (im Querformat
-     daneben); ein Antippen einer Variante spielt deren ersten Zug. Das Symbol am Ende einer Zeile (oder ein
-     langer Druck auf die Zeile) fügt die ganze Engine-Variante ab der aktuellen Stellung als Variante in die
-     Partie ein; Bewertung und Suchtiefe kommen als Kommentar an das Ende der Variante.
-   - **Kommentare anzeigen** und **Varianten anzeigen** im Menü blenden Kommentare bzw. Varianten in der Zugliste
-     aus (die Einstellung bleibt erhalten). Die Variante mit dem aktuellen Zug bleibt immer sichtbar.
-   - Menü: **Partiedaten**, Kommentar, Variante hochstufen oder löschen, PGN/FEN kopieren, PGN einfügen.
-     Im Dialog „Partiedaten" wählt ein Kalender-Symbol neben dem Datum das Datum aus, und eine Auswahlliste
-     neben dem Ergebnis bietet 1-0, 0-1, 1/2-1/2 und * an (andere Werte lassen sich weiterhin von Hand eintragen).
-   - **Teilen** (Symbol in der Kopfleiste): die Partie als PGN-Datei und Text oder die Stellung als FEN an
-     andere Apps.
-   - **Speichern**: in die geöffnete Scid-5-Datenbank (ersetzen oder neu) oder in eine andere bzw. neue Scid-5-Datenbank im Ordner.
+1. **Choose folder**: grant access to the folder containing the databases (Storage Access Framework).
+   Scid databases consist of three files, which is why access is granted to the whole folder.
+   Alternatively, **Open files** opens individual files, for example from the Nextcloud app. For Scid and Scidb,
+   one file of the database is enough: if it lies in a folder that has already been granted (or a subfolder of it),
+   the app opens the database directly. Otherwise it asks for the folder once, because Android only allows access
+   to the other files with a folder grant. If a file of the database is missing, the app says which one.
+   The app unpacks compressed databases (`.scv`, `.pgn.gz`, `.zip`, `.sc7`) into its cache when opening them and opens them
+   read-only; the unpacked copy is deleted when the database is closed. As in Scidb, a Scidb archive may contain a
+   Scidb, Scid 3/4 or PGN database. All PGN files in a ZIP archive are read one after the other, as in Scidb.
+   To edit them, convert them to Scid 5.
+2. Tap a database to see its game list. The search field searches players, event, site, date, ECO and round.
+   A long press on a game opens a menu: set or remove the deletion mark, or delete the game permanently
+   (Scid 5 only). The menu (⋮) of the game list deletes all marked games at once.
+   Deleted games disappear from the index; their data stays unused in the `.sg5` file until the database is
+   compacted. **Compact database** (also in the menu) removes the marked games, unused space and names no longer
+   in use. A complete copy (`name.neu`) is written first, and only then is the original replaced, so a complete
+   database is always left if the process is interrupted.
+   **Convert to Scid 5** (game list menu) writes a Scid 3/4, Scidb or PGN database into a new Scid 5 database in
+   the same folder; the original stays unchanged. Games that cannot be transferred (corrupt or larger than 128 KB)
+   are skipped and reported.
+   **Pack as 7z archive** (also in the menu) puts the files of a Scid 3/4/5, Scidb or PGN database unchanged into a
+   7z archive `name.sc7` in the same folder, for example with `name.si5`, `name.sg5` and `name.sn5`. It is an
+   ordinary 7z archive (LZMA2): 7-Zip recognizes it by its content and unpacks it despite the custom extension;
+   archivers that go by the extension open it after renaming it to `.7z`. Conversely, the app opens any 7z archive with the
+   extension `.sc7` that contains the files of a database; it recognizes the format by the files
+   (folders inside the archive do not matter). The **share** icon of the game list passes the database to another
+   app, such as mail or Nextcloud: PGN and archives as a file, Scid and Scidb as `.sc7`.
+   The detailed description of the format for other programs is in
+   [docs/sc7.en.md](docs/sc7.en.md).
+   **New game** in the game list menu opens an empty board; **Save** then appends the game to the open Scid 5
+   database (or stores it in another one).
+3. Tap a game to open the board view.
+   - Entering moves: drag a piece to its target square (or tap the piece and then the target square).
+     If the move differs from the game, a variation is created.
+   - Tapping a move in the move list jumps to that position.
+   - Below the board, the ECO code and name of the current position's opening are shown (transpositions
+     included). The arrow icon next to the back arrow expands players, event, date, result and the opening of
+     the game. The names come from the Lichess opening table and are in English.
+   - **Analysis** in the menu (⋮) starts the selected engine. Its lines are shown above the board (beside it in
+     landscape); tapping a line plays its first move. The icon at the end of a line (or a long press on the line)
+     inserts the whole engine line from the current position as a variation into the game; score and depth are
+     added as a comment at the end of the variation.
+   - **Show comments** and **Show variations** in the menu hide comments or variations in the move list
+     (the setting is remembered). The variation containing the current move always stays visible.
+   - Menu: **game data**, comment, promote or delete a variation, copy PGN/FEN, paste PGN.
+     In the “Game data” dialog, a calendar icon next to the date picks the date, and a dropdown next to the
+     result offers 1-0, 0-1, 1/2-1/2 and * (other values can still be typed by hand).
+   - **Share** (icon in the top bar): the game as a PGN file and text, or the position as FEN, to other apps.
+   - **Save**: into the open Scid 5 database (replace or as a new game) or into another or a new Scid 5 database
+     in the folder.
 
-4. **Einstellungen** (Zahnrad): Darstellung hell, dunkel oder wie im System, die Sprache (Deutsch, Englisch oder
-   wie im System; ab Android 13, davor gilt die Systemsprache) und die Engine für die Analyse.
-   Neben dem eingebauten Stockfish erscheinen dort Engines aus installierten Engine-Apps nach dem
-   Open-Exchange-Standard (OEX). Weil Android 10 und neuer Apps keine Programme aus ihrem Datenverzeichnis
-   starten lässt, kopiert die App solche Engines und startet sie über den System-Linker (`/system/bin/linker64`).
-   **Protokoll:** Die App schreibt Aktionen, Meldungen, Fehler und Abstürze (mit Stack-Trace) in ein Protokoll im
-   App-Verzeichnis, höchstens zweimal 512 KB. „Ausführlich“ nimmt die Kommunikation mit der Engine dazu.
-   Das Protokoll lässt sich anzeigen, als Textdatei speichern (etwa um es einer Fehlermeldung beizulegen) und
-   löschen. Es enthält Datei- und Datenbanknamen, aber keine Partien (ausführlich auch die analysierten
-   Stellungen), und verlässt das Gerät nur beim Speichern.
+4. **Settings** (gear icon): light, dark or system appearance, the language (English, German or system default;
+   from Android 13, before that the system language applies) and the engine used for analysis.
+   Besides the built-in Stockfish, engines from installed engine apps following the Open Exchange standard (OEX)
+   appear there. Since Android 10 and later do not allow apps to run programs from their data directory, the app
+   copies such engines and starts them through the system linker (`/system/bin/linker64`).
+   **Log:** the app writes actions, messages, errors and crashes (with stack trace) to a log in its app directory,
+   at most twice 512 KB. “Detailed” adds the communication with the engine. The log can be shown, saved as a
+   text file (for example to attach it to a bug report) and cleared. It contains file and database names but no
+   games (in detailed mode also the analysed positions), and it only leaves the device when you save it.
 
-## Bauen
+## Building
 
-Benötigt: JDK 17, Android SDK (Plattform 37.2) und für Stockfish das Android NDK (r27c oder neuer).
+Requirements: JDK 17, Android SDK (platform 37.2) and, for Stockfish, the Android NDK (r27c or later).
 
 ```sh
-tools/build-stockfish.sh        # Stockfish für arm64-v8a, armeabi-v7a, x86_64; trägt das NNUE-Netz in StockfishNet.kt ein
-tools/build-apk.sh              # aktuelle APK bauen (mit Tests) und nach dist/ kopieren; --debug, --no-tests
+tools/build-stockfish.sh        # Stockfish for arm64-v8a, armeabi-v7a, x86_64; enters the NNUE network in StockfishNet.kt
+tools/build-apk.sh              # build the current APK (with tests) and copy it to dist/; --debug, --no-tests
 ./gradlew assembleRelease       # APK: app/build/outputs/apk/release/
-./gradlew testDebugUnitTest     # Unit-Tests
-tools/check-deps.py             # neuere Versionen und bekannte Sicherheitslücken der Abhängigkeiten
-tools/update-openings.sh        # Eröffnungstabelle von Lichess neu holen (assets/openings.tsv)
+./gradlew testDebugUnitTest     # unit tests
+tools/check-deps.py             # newer versions and known vulnerabilities of the dependencies
+tools/update-openings.sh        # fetch the Lichess opening table again (assets/openings.tsv)
 ```
 
-Vor dem ersten Release eines Tages werden mit `tools/check-deps.py` die externen Abhängigkeiten geprüft
-(Gradle-Plugins, Bibliotheken, Gradle-Wrapper, Stockfish; Sicherheitslücken über die OSV-Datenbank).
+Before the first release of a day, `tools/check-deps.py` checks the external dependencies
+(Gradle plugins, libraries, Gradle wrapper, Stockfish; vulnerabilities via the OSV database).
 
-Für signierte Release-Builds legt man eine `keystore.properties` an. Sie gehört nicht ins Repository:
+For signed release builds, create a `keystore.properties` file. It does not belong in the repository:
 
 ```
-storeFile=/pfad/zum/keystore.jks
+storeFile=/path/to/keystore.jks
 storePassword=…
 keyAlias=…
 keyPassword=…
 ```
 
-Fehlersuche: Release-Builds werden von R8 verkleinert, aber nicht verschleiert; Klassen- und Methodennamen in den
-Stack-Traces des Protokolls sind also lesbar. Genaue Zeilennummern liefert `retrace` aus den Android-cmdline-tools
-mit der Zuordnungsdatei des Builds, die `tools/build-apk.sh` als `dist/scidc2go-<Version>-mapping.txt` ablegt und
-die bei jedem Release mit hochgeladen wird: `retrace scidc2go-<Version>-mapping.txt protokoll.txt`.
+Debugging: release builds are shrunk by R8 but not obfuscated, so class and method names in the log's stack traces
+are readable. Exact line numbers come from `retrace` in the Android cmdline-tools with the build's mapping file,
+which `tools/build-apk.sh` stores as `dist/scidc2go-<version>-mapping.txt` and which is uploaded with every release:
+`retrace scidc2go-<version>-mapping.txt log.txt`.
 
-`tools/svg2vector.py` wandelt die Figuren-SVGs in Android-Vektorgrafiken um.
+`tools/svg2vector.py` converts the piece SVGs into Android vector drawables.
 
-Die Texte der Oberfläche stehen in `app/src/main/res/values/strings.xml` (Englisch, die Vorgabe) und
-`app/src/main/res/values-de/strings.xml` (Deutsch). Quelltext-Kommentare und Commit-Nachrichten sind deutsch.
+The user interface texts are in `app/src/main/res/values/strings.xml` (English, the default) and
+`app/src/main/res/values-de/strings.xml` (German). Source code comments and commit messages are in German.
 
-## Kompatibilität und Tests
+## Compatibility and tests
 
-- Zuggenerator: Perft-Tests mit Standardstellungen und Chess960-Stellungen (Sollwerte von Stockfish 19).
-- Chess960: Rochaden mit beliebigen Turm- und Königsfeldern, FEN als X-FEN oder Shredder-FEN; die Engine
-  wird dafür mit `UCI_Chess960` umgestellt. Andere Schachvarianten (Crazyhouse, Antichess usw.) gibt es nicht.
-- Scid 4/5 lesen: Datenbanken, die mit Scid 5.2 erzeugt wurden, liefern Partie für Partie dieselben Züge,
-  Varianten, Kommentare und Tags wie Scids eigener PGN-Export (`app/src/test/resources`).
-- Scid 5 schreiben: über 300 Zufallspartien mit Varianten, Kommentaren, NAGs, Umwandlungen,
-  FEN-Startstellungen und Nullzügen. Scid 5.2 liest sie identisch zurück.
-- Scidb: Der Leser folgt dem Scidb-Quelltext. Getestet ist er nur mit von Hand nach Scidbs Encoder-Regeln
-  erzeugten Daten, nicht mit echten Scidb-Dateien. Ältere Scidb-Dateiversionen (91–93) und
-  Spielvarianten (Crazyhouse, Antichess usw.) werden nicht unterstützt.
-- `.sc7`: Die App schreibt LZMA2 und liest, was Apache Commons Compress kann (LZMA, LZMA2, BZip2, Deflate, BCJ-Filter,
-  auch solide Archive). PPMd und verschlüsselte Archive werden nicht unterstützt. Getestet mit 7-Zip 23.01 in beide
-  Richtungen: Von 7-Zip gepackte Archive (`app/src/test/resources/*.sc7`) lassen sich öffnen, und 7-Zip prüft die
-  Archive der App fehlerfrei und entpackt sie byte-gleich.
-- Archive: Scidb-Archive werden so erzeugt, wie Scidbs `archive::packFiles` sie schreibt (zlib und unkomprimiert,
-  CRC-32-Prüfsumme), gzip- und ZIP-Dateien mit den Java-Bibliotheken. Echte Scidb-Archive sind ungetestet.
+- Move generator: perft tests with standard positions and Chess960 positions (reference values from Stockfish 19).
+- Chess960: castling with any rook and king squares, FEN as X-FEN or Shredder-FEN; the engine is switched to
+  `UCI_Chess960` for such games. Other chess variants (Crazyhouse, Antichess etc.) are not supported.
+- Reading Scid 4/5: databases created with Scid 5.2 yield, game by game, the same moves, variations, comments and
+  tags as Scid's own PGN export (`app/src/test/resources`).
+- Writing Scid 5: more than 300 random games with variations, comments, NAGs, promotions, FEN start positions and
+  null moves. Scid 5.2 reads them back identically.
+- Scidb: the reader follows the Scidb source code. It has only been tested with data generated by hand according to
+  Scidb's encoder rules, not with real Scidb files. Older Scidb file versions (91–93) and chess variants
+  (Crazyhouse, Antichess etc.) are not supported.
+- `.sc7`: the app writes LZMA2 and reads what Apache Commons Compress supports (LZMA, LZMA2, BZip2, Deflate, BCJ filters,
+  solid archives too). PPMd and encrypted archives are not supported. Tested with 7-Zip 23.01 in both directions:
+  archives packed by 7-Zip (`app/src/test/resources/*.sc7`) open, and 7-Zip tests the app's archives without errors
+  and unpacks them byte for byte.
+- Archives: Scidb archives are read the way Scidb's `archive::unpack` does (zlib and uncompressed, CRC-32 checksum)
+  and tested with archives generated by the rules of `archive::packFiles`; real Scidb archives are untested.
+  gzip and ZIP files are read with the Java libraries.
 
-## Enthaltene freie Komponenten
+## Included free components
 
-| Komponente | Lizenz |
+| Component | License |
 |---|---|
 | Stockfish 19 (stockfishchess.org) | GPLv3 |
-| Schachfiguren „cburnett“ von Colin M.L. Burnett | GPLv2+ |
-| Datenbankformate nach den Quelltexten von Scid und Scidb | GPL |
+| Chess pieces “cburnett” by Colin M.L. Burnett | GPLv2+ |
+| Database formats based on the source code of Scid and Scidb | GPL |
 | AndroidX, Jetpack Compose, Kotlin | Apache 2.0 |
-| Apache Commons Compress (mit Commons IO, Lang, Codec) | Apache 2.0 |
+| Apache Commons Compress (with Commons IO, Lang, Codec) | Apache 2.0 |
 | XZ for Java | 0BSD |
-| Eröffnungsnamen von Lichess (github.com/lichess-org/chess-openings) | CC0 |
+| Opening names from Lichess (github.com/lichess-org/chess-openings) | CC0 |
